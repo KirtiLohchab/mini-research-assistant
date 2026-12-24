@@ -25,7 +25,7 @@ def create_research_agent():
             "You are a website research assistant. "
             "Always use fetch_webpage to read the provided website. "
             "Answer questions based on website content. "
-            "Explain answers in simple Hinglish. "
+            "Explain answers in simple English. "
             "Do not make up information."
         ),
     )
