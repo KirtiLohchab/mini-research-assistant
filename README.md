@@ -64,7 +64,6 @@ Mini AI Research Assistant
 mini-research-assistant/
 │
 ├── app.py              # Streamlit application
-├── main.py             # CLI-based agent application
 ├── tools.py            # Custom website fetching tool
 ├── .env                # API key configuration
 ├── .gitignore          # Git ignored files
