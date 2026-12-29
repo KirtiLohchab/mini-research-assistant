@@ -3,25 +3,20 @@ from bs4 import BeautifulSoup
 from langchain.tools import tool
 
 
-@tool
 def fetch_webpage(url: str) -> str:
-    """Fetch a website URL and extract its readable text content."""
+    """Fetch readable text from a website."""
 
     try:
         response = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
-
         response.raise_for_status()
 
-        # Check response content type
         content_type = response.headers.get("Content-Type", "")
 
         if "text/html" not in content_type.lower():
-            return "Error: The URL does not contain an HTML webpage."
+            return "Error: URL does not contain an HTML webpage."
 
-        # Parse HTML
         soup = BeautifulSoup(response.content, "html.parser")
 
-        # Remove unnecessary HTML elements
         unwanted_tags = [
             "script",
             "style",
@@ -38,44 +33,59 @@ def fetch_webpage(url: str) -> str:
         for element in soup(unwanted_tags):
             element.decompose()
 
-        # Extract website title
         title = soup.title.get_text(strip=True) if soup.title else "No title"
 
-        # Find the main content section
         main_content = (
             soup.find("article")
             or soup.find("div", role="main")
             or soup.find("main")
             or soup.body
         )
-        # Extract readable text
-        if main_content:
-            content = main_content.get_text(separator=" ", strip=True)
-        else:
-            content = soup.get_text(separator=" ", strip=True)
+
+        content = (
+            main_content.get_text(separator=" ", strip=True)
+            if main_content
+            else soup.get_text(separator=" ", strip=True)
+        )
 
         if not content:
-            return "Error: No readable content found on this webpage."
+            return "Error: No readable content found."
 
-        # Limit content size
-        content = content[:12000]
-
-        return f"Website Title: {title}\n\n" f"Website Content:\n{content}"
+        return f"Website Title: {title}\n\nWebsite Content:\n{content[:12000]}"
 
     except requests.Timeout:
-        return "Error: Website request timed out. Please try again."
-
-    except requests.HTTPError as error:
-        return f"Error: Website returned an HTTP error: {error}"
-
-    except requests.ConnectionError:
-        return "Error: Could not connect to the website."
+        return "Error: Website request timed out."
 
     except requests.RequestException as error:
         return f"Error fetching website: {error}"
 
 
-if __name__ == "__main__":
-    result = fetch_webpage.invoke({"url": "https://docs.python.org/3/"})
+def create_research_tool(pdf_rag_chain=None, website_url=None):
 
-    print(result)
+    @tool
+    def search_all_sources(question: str) -> str:
+        """Search both the uploaded PDF and website for the user's question."""
+
+        results = []
+
+        if pdf_rag_chain:
+            try:
+                pdf_result = pdf_rag_chain.invoke(question)
+                results.append(f"PDF SEARCH RESULT:\n{pdf_result}")
+            except Exception as error:
+                results.append(f"PDF SEARCH ERROR: {error}")
+
+        if website_url:
+            website_result = fetch_webpage(website_url)
+
+            if website_result.startswith("Error:"):
+                results.append(f"WEBSITE SEARCH ERROR: {website_result}")
+            else:
+                results.append(f"WEBSITE SEARCH RESULT:\n{website_result}")
+
+        if not results:
+            return "No sources are available."
+
+        return "\n\n".join(results)
+
+    return search_all_sources
