@@ -28,7 +28,7 @@ def load_pdf(file_paths):
 def split_documents(documents):
     """Split documents into smaller chunks."""
 
-    splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=150)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=200)
 
     chunks = splitter.split_documents(documents)
 
